@@ -48,6 +48,12 @@ const router = createRouter({
           meta: { roles: ['SUPER_ADMIN', 'ADMIN'] }
         },
         {
+          path: 'role-permissions',
+          name: 'role-permissions-management',
+          component: () => import('@/views/users/RolePermissionManagementView.vue'),
+          meta: { roles: ['SUPER_ADMIN'] }
+        },
+        {
           path: 'departments',
           name: 'departments-management',
           component: () => import('@/views/departments/DepartmentManagementView.vue'),

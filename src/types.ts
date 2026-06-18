@@ -66,6 +66,13 @@ export type User = {
   is_active?: boolean;
 };
 
+export type Permission = {
+  id: string;
+  name: string;
+  description?: string;
+  module?: string;
+};
+
 export type Semester = {
   id: string;
   name: string;

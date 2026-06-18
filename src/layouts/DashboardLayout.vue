@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import { useRouter } from 'vue-router';
-import { BookOpen, Building2, CalendarDays, ClipboardCheck, FileClock, GraduationCap, LayoutDashboard, LogOut, NotebookTabs, School, Settings, Users } from 'lucide-vue-next';
+import { BookOpen, Building2, CalendarDays, ClipboardCheck, FileClock, GraduationCap, LayoutDashboard, LogOut, NotebookTabs, School, Settings, ShieldCheck, Users } from 'lucide-vue-next';
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -31,6 +31,9 @@ const handleLogout = async () => {
           </router-link>
           <router-link v-if="['SUPER_ADMIN', 'ADMIN'].includes(currentRole)" :to="{ name: 'users-management' }" class="flex items-center gap-3 px-4 py-2.5 text-sm rounded-lg hover:bg-slate-800 transition-colors" active-class="bg-blue-600 hover:bg-blue-600">
             <Settings :size="18"/> Users
+          </router-link>
+          <router-link v-if="currentRole === 'SUPER_ADMIN'" :to="{ name: 'role-permissions-management' }" class="flex items-center gap-3 px-4 py-2.5 text-sm rounded-lg hover:bg-slate-800 transition-colors" active-class="bg-blue-600 hover:bg-blue-600">
+            <ShieldCheck :size="18"/> Role Permissions
           </router-link>
           <router-link v-if="['SUPER_ADMIN', 'ADMIN'].includes(currentRole)" :to="{ name: 'students-list' }" class="flex items-center gap-3 px-4 py-2.5 text-sm rounded-lg hover:bg-slate-800 transition-colors" active-class="bg-blue-600 hover:bg-blue-600">
             <Users :size="18"/> Students Registry
