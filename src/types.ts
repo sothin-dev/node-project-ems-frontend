@@ -1,4 +1,9 @@
-export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'TEACHER' | 'STUDENT';
+export type RoleName = 'SUPER_ADMIN' | 'ADMIN' | 'TEACHER' | 'STUDENT';
+
+export type Role = {
+  id: string;
+  name: RoleName;
+};
 
 export type ApiMeta = {
   totalItems?: number;
@@ -11,6 +16,13 @@ export type ApiEnvelope<T = any> = {
   message?: string;
   data: T;
   meta?: ApiMeta;
+};
+
+export type Permission = {
+  id: string;
+  name: string;
+  description?: string;
+  module: string;
 };
 
 export type Department = {
@@ -64,13 +76,6 @@ export type User = {
   role: Role;
   isActive?: boolean;
   is_active?: boolean;
-};
-
-export type Permission = {
-  id: string;
-  name: string;
-  description?: string;
-  module?: string;
 };
 
 export type Semester = {

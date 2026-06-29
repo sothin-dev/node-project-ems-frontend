@@ -39,19 +39,19 @@ const router = createRouter({
           path: 'students',
           name: 'students-list',
           component: () => import('@/views/students/StudentListView.vue'),
-          meta: { roles: ['SUPER_ADMIN', 'ADMIN'] }
+          meta: { roles: ['SUPER_ADMIN', 'ADMIN'], permissions: ['manage_students', 'create_student'] }
         },
         {
           path: 'users',
           name: 'users-management',
           component: () => import('@/views/users/UserManagementView.vue'),
-          meta: { roles: ['SUPER_ADMIN', 'ADMIN'] }
+          meta: { roles: ['SUPER_ADMIN', 'ADMIN'], permissions: ['manage_roles'] }
         },
         {
           path: 'role-permissions',
           name: 'role-permissions-management',
           component: () => import('@/views/users/RolePermissionManagementView.vue'),
-          meta: { roles: ['SUPER_ADMIN'] }
+          meta: { roles: ['SUPER_ADMIN'], permissions: ['manage_roles', 'manage_permissions'] }
         },
         {
           path: 'departments',
@@ -63,7 +63,7 @@ const router = createRouter({
           path: 'courses',
           name: 'courses-management',
           component: () => import('@/views/courses/CourseManagementView.vue'),
-          meta: { roles: ['SUPER_ADMIN', 'ADMIN'] }
+          meta: { roles: ['SUPER_ADMIN', 'ADMIN'], permissions: ['create_course'] }
         },
         {
           path: 'semesters',
@@ -75,7 +75,7 @@ const router = createRouter({
           path: 'enrollments',
           name: 'enrollment-review',
           component: () => import('@/views/enrollment/EnrollmentReviewView.vue'),
-          meta: { roles: ['SUPER_ADMIN', 'ADMIN'] }
+          meta: { roles: ['SUPER_ADMIN', 'ADMIN'], permissions: ['approve_enrollment'] }
         },
         {
           path: 'enrollment',
@@ -115,23 +115,43 @@ const router = createRouter({
 
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore();
+  
+  // Fetch user data if authenticated but user not loaded
   if (authStore.isAuthenticated && !authStore.user) {
     await authStore.fetchCurrentUser();
     await authStore.fetchActiveSemester();
   }
+  
+  // Public routes (login)
   if (to.meta.public) {
     if (authStore.isAuthenticated) {
       return next({ name: dashboardRouteForRole(authStore.userRole) });
     }
     return next();
   }
+  
+  // Protected routes require authentication
   if (!authStore.isAuthenticated) {
     return next({ name: 'login' });
   }
+  
+  // Role-based access check
   const allowedRoles = to.meta.roles as string[];
   if (allowedRoles && !allowedRoles.includes(authStore.userRole)) {
     return next({ name: dashboardRouteForRole(authStore.userRole) });
   }
+  
+  // Permission-based access check (additional check beyond roles)
+  const requiredPermissions = to.meta.permissions as string[];
+  if (requiredPermissions && requiredPermissions.length > 0) {
+    const hasAny = requiredPermissions.some((perm) =>
+      authStore.permissions.some((p) => p.name === perm)
+    );
+    if (!hasAny) {
+      return next({ name: dashboardRouteForRole(authStore.userRole) });
+    }
+  }
+  
   next();
 });
 

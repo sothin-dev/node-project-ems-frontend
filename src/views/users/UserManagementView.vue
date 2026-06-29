@@ -1,10 +1,20 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from 'vue';
 import apiClient from '@/api/axios';
-import type { User } from '@/types';
+import type { User, Role } from '@/types';
 import { Plus, RefreshCw, Search } from 'lucide-vue-next';
 
-const users = ref<User[]>([]);
+type UserRow = {
+  id: string;
+  email: string;
+  roleId: string;
+  roleName?: string;
+  is_active?: boolean;
+  isActive?: boolean;
+};
+
+const users = ref<UserRow[]>([]);
+const roles = ref<Role[]>([]);
 const totalItems = ref(0);
 const loading = ref(false);
 const saving = ref(false);
@@ -15,16 +25,38 @@ const search = ref('');
 const roleFilter = ref('');
 const statusFilter = ref('');
 
-const form = reactive<any>({
+const form = reactive({
   id: '',
   email: '',
   password: '',
-  role: 'STUDENT',
-  isActive: true
+  roleId: '',
+  isActive: true,
 });
 
 const resetForm = () => {
-  Object.assign(form, { id: '', email: '', password: '', role: 'STUDENT', isActive: true });
+  Object.assign(form, { id: '', email: '', password: '', roleId: '', isActive: true });
+  if (roles.value.length > 0) form.roleId = roles.value[0].id;
+};
+
+const fetchRoles = async () => {
+  try {
+    const res: any = await apiClient.get('/roles');
+    const data = res?.data?.data || res?.data || res || [];
+    roles.value = Array.isArray(data)
+      ? data.map((r: any) => ({ id: String(r.id), name: r.name }))
+      : [];
+    // Set default roleId to first role if not set
+    if (!form.roleId && roles.value.length > 0) {
+      form.roleId = roles.value[0].id;
+    }
+  } catch (err) {
+    console.error('Failed to fetch roles', err);
+  }
+};
+
+const getRoleName = (roleId: string): string => {
+  const role = roles.value.find((r) => r.id === roleId);
+  return role?.name || roleId;
 };
 
 const fetchUsers = async () => {
@@ -37,26 +69,34 @@ const fetchUsers = async () => {
         limit: 10,
         search: search.value,
         role: roleFilter.value || undefined,
-        is_active: statusFilter.value || undefined
-      }
+        is_active: statusFilter.value || undefined,
+      },
     });
-    users.value = res.data || [];
-    totalItems.value = res.meta?.totalItems || users.value.length;
+    const rawData = res?.data?.data || res?.data || res || [];
+    const items = Array.isArray(rawData) ? rawData : [];
+
+    users.value = items.map((u: any) => ({
+      id: String(u.id),
+      email: u.email,
+      roleId: u.roleId || u.role?.id || '',
+      roleName: u.role?.name || getRoleName(u.roleId || u.role?.id),
+      isActive: u.is_active ?? u.isActive ?? true,
+      is_active: u.is_active ?? u.isActive ?? true,
+    }));
+    totalItems.value = res?.meta?.totalItems || users.value.length;
   } catch (err: any) {
-    errorMessage.value = err.message || 'Unable to load users.';
+    errorMessage.value = err.message || err?.response?.data?.message || 'Unable to load users.';
   } finally {
     loading.value = false;
   }
 };
 
-const editUser = (user: User) => {
-  Object.assign(form, {
-    id: user.id,
-    email: user.email,
-    password: '',
-    role: user.role,
-    isActive: user.isActive ?? user.is_active ?? true
-  });
+const editUser = (user: UserRow) => {
+  form.id = user.id;
+  form.email = user.email;
+  form.password = '';
+  form.roleId = user.roleId;
+  form.isActive = user.isActive ?? true;
 };
 
 const saveUser = async () => {
@@ -64,21 +104,27 @@ const saveUser = async () => {
   errorMessage.value = '';
   successMessage.value = '';
   try {
-    const payload: any = { email: form.email, role: form.role, isActive: form.isActive };
+    const payload: any = { email: form.email, roleId: form.roleId, isActive: form.isActive };
     if (!form.id && form.password) payload.password = form.password;
-    if (form.id) await apiClient.patch(`/users/${form.id}`, payload);
-    else await apiClient.post('/users', payload);
-    successMessage.value = form.id ? 'User updated successfully.' : 'User created successfully.';
+
+    if (form.id) {
+      await apiClient.patch(`/users/${form.id}`, payload);
+      successMessage.value = 'User updated successfully.';
+    } else {
+      await apiClient.post('/users', payload);
+      successMessage.value = 'User created successfully.';
+    }
     resetForm();
+    if (roles.value.length > 0) form.roleId = roles.value[0].id;
     await fetchUsers();
   } catch (err: any) {
-    errorMessage.value = err.message || 'Unable to save user.';
+    errorMessage.value = err.message || err?.response?.data?.message || 'Unable to save user.';
   } finally {
     saving.value = false;
   }
 };
 
-const toggleUser = async (user: User) => {
+const toggleUser = async (user: UserRow) => {
   const active = user.isActive ?? user.is_active ?? true;
   if (!confirm(`${active ? 'Deactivate' : 'Reactivate'} ${user.email}?`)) return;
   try {
@@ -94,7 +140,10 @@ watch([search, roleFilter, statusFilter], () => {
   fetchUsers();
 });
 
-onMounted(fetchUsers);
+onMounted(async () => {
+  await fetchRoles();
+  await fetchUsers();
+});
 </script>
 
 <template>
@@ -104,7 +153,7 @@ onMounted(fetchUsers);
         <h1 class="text-2xl font-bold text-slate-900">User Management</h1>
         <p class="text-sm text-slate-500">Create accounts, assign roles, and control access.</p>
       </div>
-      <button @click="fetchUsers" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+      <button @click="fetchUsers" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
         <RefreshCw :size="16" /> Refresh
       </button>
     </div>
@@ -116,27 +165,29 @@ onMounted(fetchUsers);
       <form class="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm" @submit.prevent="saveUser">
         <div class="flex items-center justify-between">
           <h2 class="font-bold text-slate-900">{{ form.id ? 'Edit User' : 'Create User' }}</h2>
-          <button v-if="form.id" type="button" @click="resetForm" class="text-sm font-semibold text-blue-600">New</button>
+          <button v-if="form.id" type="button" @click="resetForm()" class="text-sm font-semibold text-blue-600">New</button>
         </div>
-        <label class="block text-sm font-semibold text-slate-700">Email
+        <label class="block text-sm font-semibold text-slate-700">
+          Email
           <input v-model="form.email" type="email" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
         </label>
-        <label v-if="!form.id" class="block text-sm font-semibold text-slate-700">Initial Password
+        <label v-if="!form.id" class="block text-sm font-semibold text-slate-700">
+          Initial Password
           <input v-model="form.password" type="password" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
         </label>
-        <label class="block text-sm font-semibold text-slate-700">Role
-          <select v-model="form.role" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-            <option>SUPER_ADMIN</option>
-            <option>ADMIN</option>
-            <option>TEACHER</option>
-            <option>STUDENT</option>
+        <label class="block text-sm font-semibold text-slate-700">
+          Role
+          <select v-model="form.roleId" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+            <option v-for="role in roles" :key="role.id" :value="role.id">
+              {{ role.name }}
+            </option>
           </select>
         </label>
         <label class="flex items-center gap-2 text-sm font-semibold text-slate-700">
           <input v-model="form.isActive" type="checkbox" class="h-4 w-4 rounded border-slate-300" />
           Active account
         </label>
-        <button :disabled="saving" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+        <button :disabled="saving" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors">
           <Plus :size="16" /> {{ saving ? 'Saving...' : 'Save User' }}
         </button>
       </form>
@@ -149,10 +200,7 @@ onMounted(fetchUsers);
           </div>
           <select v-model="roleFilter" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <option value="">All roles</option>
-            <option>SUPER_ADMIN</option>
-            <option>ADMIN</option>
-            <option>TEACHER</option>
-            <option>STUDENT</option>
+            <option v-for="role in roles" :key="role.id" :value="role.name">{{ role.name }}</option>
           </select>
           <select v-model="statusFilter" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <option value="">All status</option>
@@ -175,16 +223,20 @@ onMounted(fetchUsers);
               <tr v-else-if="users.length === 0"><td colspan="4" class="px-5 py-8 text-center text-slate-400">No users found.</td></tr>
               <tr v-for="user in users" :key="user.id" class="hover:bg-slate-50">
                 <td class="px-5 py-3 font-medium text-slate-900">{{ user.email }}</td>
-                <td class="px-5 py-3">{{ user.role }}</td>
                 <td class="px-5 py-3">
-                  <span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="(user.isActive ?? user.is_active ?? true) ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'">
-                    {{ (user.isActive ?? user.is_active ?? true) ? 'Active' : 'Inactive' }}
+                  <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                    {{ user.roleName || getRoleName(user.roleId) }}
+                  </span>
+                </td>
+                <td class="px-5 py-3">
+                  <span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="(user.isActive ?? true) ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'">
+                    {{ (user.isActive ?? true) ? 'Active' : 'Inactive' }}
                   </span>
                 </td>
                 <td class="px-5 py-3 text-right">
-                  <button @click="editUser(user)" class="mr-2 rounded-lg border px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">Edit</button>
-                  <button @click="toggleUser(user)" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
-                    {{ (user.isActive ?? user.is_active ?? true) ? 'Deactivate' : 'Reactivate' }}
+                  <button @click="editUser(user)" class="mr-2 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">Edit</button>
+                  <button @click="toggleUser(user)" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors">
+                    {{ (user.isActive ?? true) ? 'Deactivate' : 'Reactivate' }}
                   </button>
                 </td>
               </tr>
@@ -194,8 +246,8 @@ onMounted(fetchUsers);
         <div class="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm">
           <span class="text-slate-500">{{ totalItems }} records</span>
           <div class="flex gap-2">
-            <button :disabled="currentPage === 1" @click="currentPage--; fetchUsers()" class="rounded-lg border px-3 py-1.5 disabled:opacity-50">Previous</button>
-            <button :disabled="currentPage * 10 >= totalItems" @click="currentPage++; fetchUsers()" class="rounded-lg border px-3 py-1.5 disabled:opacity-50">Next</button>
+            <button :disabled="currentPage === 1" @click="currentPage--; fetchUsers()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-slate-700 disabled:opacity-50 hover:bg-slate-50 transition-colors">Previous</button>
+            <button :disabled="currentPage * 10 >= totalItems" @click="currentPage++; fetchUsers()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-slate-700 disabled:opacity-50 hover:bg-slate-50 transition-colors">Next</button>
           </div>
         </div>
       </div>
