@@ -10,11 +10,15 @@ type ApiClient = Omit<AxiosInstance, 'get' | 'post' | 'patch' | 'put' | 'delete'
   delete<T = any>(url: string, config?: any): Promise<ApiEnvelope<T>>;
 };
 
+const API_BASE_URL:any =
+  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000/api/v1';
+
 const apiClient = axios.create({
-  baseURL: 'http://localhost:5000/api/v1', // Fallback local backend endpoint base URL
+  baseURL: API_BASE_URL, // Fallback local backend endpoint base URL
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout : 1000,
 });
 
 apiClient.interceptors.request.use((config) => {
