@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue' // ignore react hint if text template, using vue setup 
-import { ref as vueRef, onMounted as vueOnMounted, watch as vueWatch } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import apiClient from '@/api/axios';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-vue-next';
 
-const students = vueRef([]);
-const totalItems = vueRef(0);
-const currentPage = vueRef(1);
-const itemsPerPage = vueRef(10);
-const searchQuery = vueRef('');
-const loading = vueRef(false);
+const students = ref([]);
+const totalItems = ref(0);
+const currentPage = ref(1);
+const itemsPerPage = ref(10);
+const searchQuery = ref('');
+const loading = ref(false);
 
 const fetchStudents = async () => {
   loading.value = true;
@@ -26,8 +25,8 @@ const fetchStudents = async () => {
   }
 };
 
-vueWatch([currentPage, searchQuery], () => { fetchStudents(); });
-vueOnMounted(() => { fetchStudents(); });
+watch([currentPage, searchQuery], () => { fetchStudents(); });
+onMounted(() => { fetchStudents(); });
 </script>
 
 <template>
