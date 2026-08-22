@@ -12,4 +12,26 @@ export const statusClass = (status?: string) => {
   return 'bg-blue-100 text-blue-700';
 };
 
-export const fullName = (entity: any) => entity?.name || entity?.user?.name || entity?.user?.email || entity?.email || '-';
+/** Get display name from teacher/user entity (backend returns firstName + lastName) */
+export const fullName = (entity: any) => {
+  if (!entity) return '-';
+  // Teacher: entity.user has firstName + lastName
+  if (entity.user?.firstName) {
+    return `${entity.user.firstName} ${entity.user.lastName || ''}`.trim();
+  }
+  // Direct firstName + lastName
+  if (entity.firstName) {
+    return `${entity.firstName} ${entity.lastName || ''}`.trim();
+  }
+  // Fallback
+  return entity.name || entity.email || '-';
+};
+
+/** Get student display name from student entity with nested user */
+export const studentName = (student: any) => {
+  if (!student) return '-';
+  if (student.user?.firstName) {
+    return `${student.user.firstName} ${student.user.lastName || ''}`.trim();
+  }
+  return student.studentNumber || '-';
+};

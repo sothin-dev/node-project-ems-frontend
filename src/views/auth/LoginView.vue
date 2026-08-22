@@ -25,28 +25,46 @@ const handleLogin = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-slate-100 px-4">
-    <div class="max-w-md w-full space-y-6 p-8 bg-white rounded-2xl shadow-xl border border-slate-200">
+  <div class="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+    <div class="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
       <div class="text-center">
-        <div class="inline-flex p-3 bg-blue-50 text-blue-600 rounded-2xl mb-3">
+        <div class="mx-auto inline-flex rounded-2xl bg-blue-50 p-3 text-blue-600">
           <GraduationCap :size="36" />
         </div>
-        <h2 class="text-3xl font-extrabold text-slate-900">Sign in to EMS</h2>
+        <h2 class="mt-4 text-3xl font-extrabold text-slate-900">Sign in to EMS</h2>
         <p class="mt-2 text-sm text-slate-500">Enrollment Management System Portal</p>
       </div>
-      <form class="space-y-4" @submit.prevent="handleLogin">
-        <div v-if="errorMessage" class="p-3 text-sm bg-red-50 text-red-600 border border-red-200 rounded-xl">
-          {{ errorMessage }}
-        </div>
+
+      <div v-if="errorMessage" class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        {{ errorMessage }}
+      </div>
+
+      <form class="space-y-5" @submit.prevent="handleLogin">
         <div>
           <label class="block text-sm font-semibold text-slate-700">Email Address</label>
-          <input type="email" v-model="email" required class="mt-1 block w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" placeholder="name@university.edu" />
+          <input
+            v-model="email"
+            type="email"
+            required
+            placeholder="name@university.edu"
+            class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+          />
         </div>
         <div>
           <label class="block text-sm font-semibold text-slate-700">Password</label>
-          <input type="password" v-model="password" required class="mt-1 block w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" placeholder="••••••••" />
+          <input
+            v-model="password"
+            type="password"
+            required
+            placeholder="••••••••"
+            class="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+          />
         </div>
-        <button type="submit" :disabled="authStore.loading" class="w-full py-3 px-4 text-sm font-semibold rounded-xl text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 transition-all">
+        <button
+          type="submit"
+          :disabled="authStore.loading"
+          class="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition-all hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
+        >
           <span v-if="authStore.loading">Authenticating Session...</span>
           <span v-else>Log In</span>
         </button>

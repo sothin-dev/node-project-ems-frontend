@@ -28,15 +28,16 @@ export type Permission = {
 export type Department = {
   id: string;
   name: string;
-  code?: string;
+  code: string;
   coursesCount?: number;
   teachersCount?: number;
 };
 
 export type Teacher = {
   id: string;
-  name?: string;
-  user?: { email?: string; name?: string };
+  firstName?: string;
+  lastName?: string;
+  user?: { id: string; email: string; firstName: string; lastName: string };
   department?: Department;
 };
 
@@ -45,8 +46,7 @@ export type Course = {
   code: string;
   name: string;
   credits: number;
-  capacity?: number;
-  maxCapacity?: number;
+  capacity: number;
   enrolledCount?: number;
   department?: Department;
   teacher?: Teacher;
@@ -58,35 +58,35 @@ export type ScheduleSlot = {
   day: string;
   startTime: string;
   endTime: string;
-  room?: string;
+  room: string;
 };
 
 export type Student = {
   id: string;
   studentNumber: string;
-  name: string;
-  email?: string;
   status: string;
+  enrollmentYear?: number;
+  user?: { id: string; email: string; firstName: string; lastName: string };
   department?: Department;
 };
 
 export type User = {
   id: string;
   email: string;
-  role: Role;
+  firstName?: string;
+  lastName?: string;
+  role?: Role;
+  roleId?: string;
   isActive?: boolean;
-  is_active?: boolean;
 };
 
 export type Semester = {
   id: string;
   name: string;
-  year?: string | number;
+  year: number;
   status: 'UPCOMING' | 'ACTIVE' | 'CLOSED' | string;
   startDate?: string;
   endDate?: string;
-  enrollmentStartDate?: string;
-  enrollmentEndDate?: string;
 };
 
 export type Enrollment = {
@@ -94,10 +94,9 @@ export type Enrollment = {
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | string;
   student?: Student;
   semester?: Semester;
-  courses?: Course[];
+  enrollmentCourses?: { course: Course }[];
   totalCredits?: number;
   createdAt?: string;
-  rejectionReason?: string;
 };
 
 export type Grade = {
@@ -110,5 +109,4 @@ export type Grade = {
   isPublished?: boolean;
   student?: Student;
   course?: Course;
-  semester?: Semester;
 };

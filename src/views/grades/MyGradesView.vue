@@ -30,24 +30,25 @@ onMounted(fetchGrades);
       <h1 class="text-2xl font-bold text-slate-900">My Grades</h1>
       <p class="text-sm text-slate-500">Published assessment results from your enrolled courses.</p>
     </div>
-    <div v-if="errorMessage" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ errorMessage }}</div>
-    <div class="rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div v-if="errorMessage" class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ errorMessage }}</div>
+
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div class="overflow-x-auto">
         <table class="min-w-full text-left text-sm">
           <thead class="bg-slate-50 text-xs uppercase text-slate-600">
             <tr>
-              <th class="px-5 py-3">Course</th>
-              <th class="px-5 py-3">Assignment</th>
-              <th class="px-5 py-3">Midterm</th>
-              <th class="px-5 py-3">Final</th>
-              <th class="px-5 py-3">Total</th>
-              <th class="px-5 py-3">Grade</th>
+              <th class="px-5 py-3 font-semibold">Course</th>
+              <th class="px-5 py-3 font-semibold">Assignment</th>
+              <th class="px-5 py-3 font-semibold">Midterm</th>
+              <th class="px-5 py-3 font-semibold">Final</th>
+              <th class="px-5 py-3 font-semibold">Total</th>
+              <th class="px-5 py-3 font-semibold">Grade</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-if="loading"><td colspan="6" class="px-5 py-8 text-center text-slate-400">Loading grades...</td></tr>
             <tr v-else-if="publishedGrades.length === 0"><td colspan="6" class="px-5 py-8 text-center text-slate-400">No published grades yet.</td></tr>
-            <tr v-for="grade in publishedGrades" :key="grade.id" class="hover:bg-slate-50">
+            <tr v-for="grade in publishedGrades" :key="grade.id" class="transition-colors hover:bg-slate-50">
               <td class="px-5 py-3">
                 <p class="font-semibold text-slate-900">{{ grade.course?.name || '-' }}</p>
                 <p class="text-xs text-slate-500">{{ grade.course?.code }}</p>

@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import { useRouter } from 'vue-router';
-import { 
-  BookOpen, Building2, CalendarDays, ClipboardCheck, FileClock, 
-  GraduationCap, LayoutDashboard, LogOut, NotebookTabs, 
-  School, ShieldCheck, Users, UserCog, BookType, 
-  ClipboardList, Activity, Gauge
+import {
+  BookOpen, Building2, CalendarDays, ClipboardCheck, FileClock,
+  GraduationCap, LayoutDashboard, LogOut, NotebookTabs,
+  School, ShieldCheck, Users, UserCog, BookType,
+  ClipboardList, Activity, Gauge, Menu, X
 } from 'lucide-vue-next';
 
 const authStore = useAuthStore();
 const router = useRouter();
 const currentRole = computed(() => authStore.userRole || '');
+const sidebarOpen = ref(false);
 
-// Permission helper
 const hasPerm = (name: string) => authStore.hasPermission(name);
 
 const handleLogout = async () => {
@@ -21,24 +21,19 @@ const handleLogout = async () => {
   router.push({ name: 'login' });
 };
 
-// Define all possible nav items with their permission requirements
 interface NavItem {
   label: string;
   icon: any;
   routeName: string;
-  /** Role-based access (fallback) */
   roles?: string[];
-  /** Permission-based access (primary) */
   permissions?: string[];
-  /** Group to organize navigation */
   group: string;
 }
 
 const navGroups = computed<{ title: string; key: string; items: NavItem[] }[]>(() => {
   const role = currentRole.value;
-  
+
   const allItems: NavItem[] = [
-    // --- Admin section ---
     {
       label: 'Admin Dashboard',
       icon: Gauge,
@@ -70,7 +65,6 @@ const navGroups = computed<{ title: string; key: string; items: NavItem[] }[]>((
       group: 'admin',
     },
 
-    // --- Management section ---
     {
       label: 'Students Registry',
       icon: Users,
@@ -110,7 +104,6 @@ const navGroups = computed<{ title: string; key: string; items: NavItem[] }[]>((
       group: 'management',
     },
 
-    // --- Teacher section ---
     {
       label: 'Teacher Dashboard',
       icon: Gauge,
@@ -126,7 +119,6 @@ const navGroups = computed<{ title: string; key: string; items: NavItem[] }[]>((
       group: 'teacher',
     },
 
-    // --- Student section ---
     {
       label: 'Student Dashboard',
       icon: Gauge,
@@ -157,20 +149,16 @@ const navGroups = computed<{ title: string; key: string; items: NavItem[] }[]>((
     },
   ];
 
-  // Filter items the user can access
   const visible = allItems.filter((item) => {
-    // Permission-based check (primary)
     if (item.permissions && item.permissions.length > 0) {
       return item.permissions.some((p) => hasPerm(p));
     }
-    // Role-based check (fallback)
     if (item.roles && item.roles.length > 0) {
       return item.roles.includes(role);
     }
     return false;
   });
 
-  // Group by category
   const groups: { title: string; key: string; items: NavItem[] }[] = [];
   const groupOrder = ['admin', 'management', 'teacher', 'student'];
   const groupLabels: Record<string, string> = {
@@ -192,48 +180,70 @@ const navGroups = computed<{ title: string; key: string; items: NavItem[] }[]>((
 </script>
 
 <template>
-  <div class="flex h-screen bg-gray-100">
-    <aside class="w-72 bg-slate-900 text-white flex flex-col justify-between shadow-lg">
-      <div class="p-6 overflow-y-auto flex-1">
-        <div class="flex items-center gap-2 mb-6">
-          <GraduationCap class="text-blue-400" :size="28" />
-          <h1 class="text-xl font-bold tracking-wider">EMS System</h1>
-        </div>
-        <div class="mb-6 text-xs text-slate-400 bg-slate-800 px-3 py-1.5 rounded-md inline-block uppercase font-semibold">
-          Role: {{ currentRole }}
-        </div>
-        <nav class="space-y-5">
-          <div v-for="group in navGroups" :key="group.key">
-            <p class="px-4 mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              {{ group.title }}
-            </p>
-            <div class="space-y-0.5">
-              <router-link
-                v-for="item in group.items"
-                :key="item.routeName"
-                :to="{ name: item.routeName }"
-                class="flex items-center gap-3 px-4 py-2.5 text-sm rounded-lg hover:bg-slate-800 transition-colors"
-                active-class="bg-blue-600 text-white hover:bg-blue-600"
-              >
-                <component :is="item.icon" :size="18" class="shrink-0" />
-                <span>{{ item.label }}</span>
-              </router-link>
-            </div>
+  <div class="flex h-screen bg-slate-50">
+    <!-- Mobile sidebar backdrop -->
+    <div
+      v-if="sidebarOpen"
+      class="fixed inset-0 z-40 bg-slate-900/50 lg:hidden"
+      @click="sidebarOpen = false"
+    ></div>
+
+    <aside
+      class="fixed inset-y-0 left-0 z-50 w-72 transform bg-slate-900 text-white transition-transform duration-200 ease-in-out lg:static lg:translate-x-0"
+      :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+    >
+      <div class="flex h-full flex-col justify-between">
+        <div class="overflow-y-auto p-6 flex-1">
+          <div class="mb-6 flex items-center gap-2">
+            <GraduationCap class="text-blue-400" :size="28" />
+            <h1 class="text-xl font-bold tracking-wider">EMS System</h1>
           </div>
-        </nav>
-      </div>
-      <div class="p-4 border-t border-slate-800 flex items-center justify-between shrink-0">
-        <div class="truncate mr-2">
-          <p class="text-sm font-medium truncate text-slate-200">{{ authStore.user?.email || 'User Session' }}</p>
-          <span class="text-xs text-blue-400 font-semibold" v-if="authStore.activeSemester">Semester: {{ authStore.activeSemester.name }}</span>
+          <div class="mb-6 inline-block rounded-md bg-slate-800 px-3 py-1.5 text-xs uppercase font-semibold text-slate-400">
+            Role: {{ currentRole }}
+          </div>
+          <nav class="space-y-5">
+            <div v-for="group in navGroups" :key="group.key">
+              <p class="mb-1 px-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                {{ group.title }}
+              </p>
+              <div class="space-y-0.5">
+                <router-link
+                  v-for="item in group.items"
+                  :key="item.routeName"
+                  :to="{ name: item.routeName }"
+                  class="flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm transition-colors hover:bg-slate-800"
+                  active-class="bg-blue-600 text-white hover:bg-blue-600"
+                  @click="sidebarOpen = false"
+                >
+                  <component :is="item.icon" :size="18" class="shrink-0" />
+                  <span>{{ item.label }}</span>
+                </router-link>
+              </div>
+            </div>
+          </nav>
         </div>
-        <button @click="handleLogout" class="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
-          <LogOut :size="18" />
-        </button>
+        <div class="border-t border-slate-800 flex items-center justify-between p-4 shrink-0">
+          <div class="truncate pr-2">
+            <p class="truncate text-sm font-medium text-slate-200">{{ authStore.user?.email || 'User Session' }}</p>
+            <span v-if="authStore.activeSemester" class="text-xs font-semibold text-blue-400">Semester: {{ authStore.activeSemester.name }}</span>
+          </div>
+          <button @click="handleLogout" class="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white">
+            <LogOut :size="18" />
+          </button>
+        </div>
       </div>
     </aside>
-    <main class="flex-1 overflow-y-auto p-8 bg-slate-50">
-      <router-view />
+
+    <main class="flex flex-1 flex-col overflow-hidden">
+      <header class="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+        <button @click="sidebarOpen = true" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100">
+          <Menu :size="20" />
+        </button>
+        <span class="font-semibold text-slate-900">EMS System</span>
+      </header>
+      <div class="flex-1 overflow-y-auto p-4 lg:p-8">
+        <router-view />
+      </div>
     </main>
   </div>
 </template>
